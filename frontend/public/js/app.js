@@ -1,8 +1,21 @@
-const API_URL = '/api/todos';
+const API_URL = '/api';
 let currentFilter = 'all';
 let todos = [];
+let authToken = null;
+let currentUser = null;
 
-// DOM Elements
+// DOM Elements - Auth
+const authSection = document.getElementById('authSection');
+const appSection = document.getElementById('appSection');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const loginFormElement = document.getElementById('loginFormElement');
+const registerFormElement = document.getElementById('registerFormElement');
+const showRegisterLink = document.getElementById('showRegister');
+const showLoginLink = document.getElementById('showLogin');
+const authMessage = document.getElementById('authMessage');
+
+// DOM Elements - App
 const todoInput = document.getElementById('todoInput');
 const addBtn = document.getElementById('addBtn');
 const todoList = document.getElementById('todoList');
@@ -11,48 +24,255 @@ const filterBtns = document.querySelectorAll('.filter-btn');
 const totalCount = document.getElementById('totalCount');
 const activeCount = document.getElementById('activeCount');
 const completedCount = document.getElementById('completedCount');
-
-// Event Listeners
-addBtn.addEventListener('click', addTodo);
-todoInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        addTodo();
-    }
-});
-
-filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        filterBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentFilter = btn.dataset.filter;
-        renderTodos();
-    });
-});
+const usernameDisplay = document.getElementById('username');
+const logoutBtn = document.getElementById('logoutBtn');
 
 // Initialize app
 init();
 
-async function init() {
-    await fetchTodos();
-    renderTodos();
+function init() {
+    // Check if user is already logged in
+    authToken = localStorage.getItem('authToken');
+    currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    
+    if (authToken && currentUser) {
+        verifyAndShowApp();
+    } else {
+        showAuth();
+    }
+    
+    setupEventListeners();
 }
 
-// Fetch all todos from API
+function setupEventListeners() {
+    // Auth event listeners
+    loginFormElement.addEventListener('submit', handleLogin);
+    registerFormElement.addEventListener('submit', handleRegister);
+    showRegisterLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        showRegisterForm();
+    });
+    showLoginLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        showLoginForm();
+    });
+    logoutBtn.addEventListener('click', handleLogout);
+    
+    // Todo event listeners
+    addBtn.addEventListener('click', addTodo);
+    todoInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            addTodo();
+        }
+    });
+    
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            renderTodos();
+        });
+    });
+}
+
+// Authentication Functions
+async function handleLogin(e) {
+    e.preventDefault();
+    
+    const email = document.getElementById('loginEmail').value;
+    const password = document.getElementById('loginPassword').value;
+    
+    try {
+        const response = await fetch(`${API_URL}/auth/login`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email, password })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            authToken = data.data.token;
+            currentUser = data.data.user;
+            
+            localStorage.setItem('authToken', authToken);
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            
+            showMessage('Login successful!', 'success');
+            setTimeout(() => {
+                showApp();
+                fetchTodos();
+            }, 500);
+        } else {
+            showMessage(data.message || 'Login failed', 'error');
+        }
+    } catch (error) {
+        console.error('Login error:', error);
+        showMessage('Login failed. Please try again.', 'error');
+    }
+}
+
+async function handleRegister(e) {
+    e.preventDefault();
+    
+    const username = document.getElementById('registerUsername').value;
+    const email = document.getElementById('registerEmail').value;
+    const password = document.getElementById('registerPassword').value;
+    
+    try {
+        const response = await fetch(`${API_URL}/auth/register`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ username, email, password })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            authToken = data.data.token;
+            currentUser = data.data.user;
+            
+            localStorage.setItem('authToken', authToken);
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            
+            showMessage('Registration successful!', 'success');
+            setTimeout(() => {
+                showApp();
+                fetchTodos();
+            }, 500);
+        } else {
+            showMessage(data.message || 'Registration failed', 'error');
+        }
+    } catch (error) {
+        console.error('Registration error:', error);
+        showMessage('Registration failed. Please try again.', 'error');
+    }
+}
+
+async function verifyAndShowApp() {
+    try {
+        const response = await fetch(`${API_URL}/auth/verify`, {
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showApp();
+            await fetchTodos();
+        } else {
+            handleLogout();
+        }
+    } catch (error) {
+        console.error('Verification error:', error);
+        handleLogout();
+    }
+}
+
+function handleLogout() {
+    authToken = null;
+    currentUser = null;
+    todos = [];
+    
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('currentUser');
+    
+    showAuth();
+}
+
+function showAuth() {
+    authSection.style.display = 'flex';
+    appSection.style.display = 'none';
+    clearAuthForms();
+}
+
+function showApp() {
+    authSection.style.display = 'none';
+    appSection.style.display = 'block';
+    
+    if (currentUser) {
+        usernameDisplay.textContent = `👋 ${currentUser.username}`;
+    }
+}
+
+function showLoginForm() {
+    loginForm.style.display = 'block';
+    registerForm.style.display = 'none';
+    clearAuthForms();
+}
+
+function showRegisterForm() {
+    loginForm.style.display = 'none';
+    registerForm.style.display = 'block';
+    clearAuthForms();
+}
+
+function clearAuthForms() {
+    loginFormElement.reset();
+    registerFormElement.reset();
+    authMessage.className = 'message';
+    authMessage.style.display = 'none';
+}
+
+function showMessage(message, type) {
+    authMessage.textContent = message;
+    authMessage.className = `message ${type}`;
+    authMessage.style.display = 'block';
+    
+    setTimeout(() => {
+        authMessage.style.display = 'none';
+    }, 5000);
+}
+
+// API Helper
+async function apiRequest(url, options = {}) {
+    const headers = {
+        'Content-Type': 'application/json',
+        ...options.headers
+    };
+    
+    if (authToken) {
+        headers['Authorization'] = `Bearer ${authToken}`;
+    }
+    
+    const response = await fetch(url, {
+        ...options,
+        headers
+    });
+    
+    // Handle 401 Unauthorized - token expired
+    if (response.status === 401 || response.status === 403) {
+        handleLogout();
+        throw new Error('Session expired. Please login again.');
+    }
+    
+    return response;
+}
+
+// Todo Functions
 async function fetchTodos() {
     try {
-        const response = await fetch(API_URL);
+        const response = await apiRequest(`${API_URL}/todos`);
         const data = await response.json();
+        
         if (data.success) {
             todos = data.data;
+            renderTodos();
             updateStats();
         }
     } catch (error) {
         console.error('Error fetching todos:', error);
-        alert('Failed to load todos. Please check if the server is running.');
+        alert('Failed to load todos. ' + error.message);
     }
 }
 
-// Add a new todo
 async function addTodo() {
     const title = todoInput.value.trim();
     
@@ -62,18 +282,15 @@ async function addTodo() {
     }
 
     try {
-        const response = await fetch(API_URL, {
+        const response = await apiRequest(`${API_URL}/todos`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify({ title })
         });
 
         const data = await response.json();
         
         if (data.success) {
-            todos.push(data.data);
+            todos.unshift(data.data);
             todoInput.value = '';
             renderTodos();
             updateStats();
@@ -82,21 +299,17 @@ async function addTodo() {
         }
     } catch (error) {
         console.error('Error adding todo:', error);
-        alert('Failed to add todo. Please try again.');
+        alert('Failed to add todo. ' + error.message);
     }
 }
 
-// Toggle todo completion
 async function toggleTodo(id) {
     const todo = todos.find(t => t.id === id);
     if (!todo) return;
 
     try {
-        const response = await fetch(`${API_URL}/${id}`, {
+        const response = await apiRequest(`${API_URL}/todos/${id}`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify({ completed: !todo.completed })
         });
 
@@ -109,18 +322,17 @@ async function toggleTodo(id) {
         }
     } catch (error) {
         console.error('Error toggling todo:', error);
-        alert('Failed to update todo. Please try again.');
+        alert('Failed to update todo. ' + error.message);
     }
 }
 
-// Delete a todo
 async function deleteTodo(id) {
     if (!confirm('Are you sure you want to delete this todo?')) {
         return;
     }
 
     try {
-        const response = await fetch(`${API_URL}/${id}`, {
+        const response = await apiRequest(`${API_URL}/todos/${id}`, {
             method: 'DELETE'
         });
 
@@ -133,18 +345,14 @@ async function deleteTodo(id) {
         }
     } catch (error) {
         console.error('Error deleting todo:', error);
-        alert('Failed to delete todo. Please try again.');
+        alert('Failed to delete todo. ' + error.message);
     }
 }
 
-// Edit a todo
 async function editTodo(id, newTitle) {
     try {
-        const response = await fetch(`${API_URL}/${id}`, {
+        const response = await apiRequest(`${API_URL}/todos/${id}`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify({ title: newTitle })
         });
 
@@ -159,13 +367,11 @@ async function editTodo(id, newTitle) {
         }
     } catch (error) {
         console.error('Error editing todo:', error);
-        alert('Failed to edit todo. Please try again.');
+        alert('Failed to edit todo. ' + error.message);
     }
 }
 
-// Render todos to DOM
 function renderTodos() {
-    // Filter todos based on current filter
     let filteredTodos = todos;
     
     if (currentFilter === 'active') {
@@ -174,7 +380,6 @@ function renderTodos() {
         filteredTodos = todos.filter(t => t.completed);
     }
 
-    // Show/hide empty state
     if (filteredTodos.length === 0) {
         emptyState.classList.remove('hidden');
         todoList.innerHTML = '';
@@ -183,7 +388,6 @@ function renderTodos() {
         emptyState.classList.add('hidden');
     }
 
-    // Render todo items
     todoList.innerHTML = filteredTodos.map(todo => `
         <li class="todo-item ${todo.completed ? 'completed' : ''}" data-id="${todo.id}">
             <input 
@@ -201,7 +405,6 @@ function renderTodos() {
     `).join('');
 }
 
-// Start editing a todo
 function startEdit(id) {
     const todo = todos.find(t => t.id === id);
     if (!todo) return;
@@ -235,7 +438,6 @@ function startEdit(id) {
     });
 }
 
-// Save edited todo
 async function saveEdit(id) {
     const input = document.getElementById(`edit-input-${id}`);
     const newTitle = input.value.trim();
@@ -248,12 +450,10 @@ async function saveEdit(id) {
     await editTodo(id, newTitle);
 }
 
-// Cancel editing
 function cancelEdit() {
     renderTodos();
 }
 
-// Update statistics
 function updateStats() {
     const total = todos.length;
     const active = todos.filter(t => !t.completed).length;
@@ -264,7 +464,6 @@ function updateStats() {
     completedCount.textContent = `${completed} completed`;
 }
 
-// Utility function to escape HTML
 function escapeHtml(text) {
     const map = {
         '&': '&amp;',
@@ -275,4 +474,3 @@ function escapeHtml(text) {
     };
     return text.replace(/[&<>"']/g, m => map[m]);
 }
-

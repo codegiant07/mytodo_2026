@@ -1,10 +1,13 @@
 const { pool } = require('../config/database');
 
-// Get all todos
+// Get all todos (only user's todos)
 const getAllTodos = async (req, res) => {
   try {
+    const userId = req.user.id;
+    
     const [rows] = await pool.query(
-      'SELECT * FROM todos ORDER BY created_at DESC'
+      'SELECT * FROM todos WHERE user_id = ? ORDER BY created_at DESC',
+      [userId]
     );
     
     res.json({
@@ -21,13 +24,15 @@ const getAllTodos = async (req, res) => {
   }
 };
 
-// Get a single todo by ID
+// Get a single todo by ID (only if it belongs to user)
 const getTodoById = async (req, res) => {
   try {
     const id = parseInt(req.params.id);
+    const userId = req.user.id;
+    
     const [rows] = await pool.query(
-      'SELECT * FROM todos WHERE id = ?',
-      [id]
+      'SELECT * FROM todos WHERE id = ? AND user_id = ?',
+      [id, userId]
     );
     
     if (rows.length === 0) {
@@ -51,10 +56,11 @@ const getTodoById = async (req, res) => {
   }
 };
 
-// Create a new todo
+// Create a new todo (associated with user)
 const createTodo = async (req, res) => {
   try {
     const { title } = req.body;
+    const userId = req.user.id;
     
     if (!title || title.trim() === '') {
       return res.status(400).json({
@@ -64,8 +70,8 @@ const createTodo = async (req, res) => {
     }
     
     const [result] = await pool.query(
-      'INSERT INTO todos (title, completed) VALUES (?, ?)',
-      [title.trim(), false]
+      'INSERT INTO todos (user_id, title, completed) VALUES (?, ?, ?)',
+      [userId, title.trim(), false]
     );
     
     // Fetch the newly created todo
@@ -88,16 +94,17 @@ const createTodo = async (req, res) => {
   }
 };
 
-// Update a todo
+// Update a todo (only if it belongs to user)
 const updateTodo = async (req, res) => {
   try {
     const id = parseInt(req.params.id);
+    const userId = req.user.id;
     const { title, completed } = req.body;
     
-    // Check if todo exists
+    // Check if todo exists and belongs to user
     const [existing] = await pool.query(
-      'SELECT * FROM todos WHERE id = ?',
-      [id]
+      'SELECT * FROM todos WHERE id = ? AND user_id = ?',
+      [id, userId]
     );
     
     if (existing.length === 0) {
@@ -129,9 +136,10 @@ const updateTodo = async (req, res) => {
     }
     
     values.push(id);
+    values.push(userId);
     
     await pool.query(
-      `UPDATE todos SET ${updates.join(', ')} WHERE id = ?`,
+      `UPDATE todos SET ${updates.join(', ')} WHERE id = ? AND user_id = ?`,
       values
     );
     
@@ -155,15 +163,18 @@ const updateTodo = async (req, res) => {
   }
 };
 
-// Delete a todo
+// Delete a todo (only if it belongs to user)
 const deleteTodo = async (req, res) => {
   try {
+    console.log(req.user.id, "req.user.id")
+    console.log(req.params.id, "req.params.id")
     const id = parseInt(req.params.id);
+    const userId = req.user.id;
     
-    // Check if todo exists
+    // Check if todo exists and belongs to user
     const [existing] = await pool.query(
       'SELECT * FROM todos WHERE id = ?',
-      [id]
+      [id, userId]
     );
     
     if (existing.length === 0) {
@@ -174,8 +185,8 @@ const deleteTodo = async (req, res) => {
     }
     
     await pool.query(
-      'DELETE FROM todos WHERE id = ?',
-      [id]
+      'DELETE FROM todos WHERE id = ? AND user_id = ?',
+      [id, userId]
     );
     
     res.json({

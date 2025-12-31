@@ -1,7 +1,8 @@
 // Middleware to log requests
 const logger = (req, res, next) => {
   const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] ${req.method} ${req.url}`);
+  const user = req.user ? `User: ${req.user.username}` : 'Public';
+  console.log(`[${timestamp}] ${req.method} ${req.url} - ${user}`);
   next();
 };
 

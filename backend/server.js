@@ -5,6 +5,7 @@ const bodyParser = require('body-parser');
 const path = require('path');
 const { testConnection, initDatabase } = require('./config/database');
 const todoRoutes = require('./routes/todoRoutes');
+const authRoutes = require('./routes/authRoutes');
 const { logger, notFound, errorHandler } = require('./middleware');
 
 const app = express();
@@ -20,6 +21,7 @@ app.use(logger);
 app.use(express.static(path.join(__dirname, '../frontend/public')));
 
 // API Routes
+app.use('/api/auth', authRoutes);
 app.use('/api/todos', todoRoutes);
 
 // Serve the frontend

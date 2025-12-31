@@ -7,6 +7,10 @@ const {
   updateTodo,
   deleteTodo
 } = require('../controllers/todoController');
+const { authenticateToken } = require('../middleware/auth');
+
+// All routes require authentication
+router.use(authenticateToken);
 
 // GET all todos
 router.get('/', getAllTodos);
