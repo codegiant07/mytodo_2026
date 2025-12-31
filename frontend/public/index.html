@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App - Node.js REST API</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📝 Todo App</h1>
+            <p class="subtitle">Built with Node.js, Express & MySQL</p>
+        </header>
+
+        <div class="todo-input-section">
+            <input 
+                type="text" 
+                id="todoInput" 
+                placeholder="What needs to be done?" 
+                autocomplete="off"
+            >
+            <button id="addBtn" class="btn btn-primary">Add Todo</button>
+        </div>
+
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="active">Active</button>
+            <button class="filter-btn" data-filter="completed">Completed</button>
+        </div>
+
+        <div class="stats">
+            <span id="totalCount">0 total</span>
+            <span id="activeCount">0 active</span>
+            <span id="completedCount">0 completed</span>
+        </div>
+
+        <ul id="todoList" class="todo-list">
+            <!-- Todos will be inserted here dynamically -->
+        </ul>
+
+        <div class="empty-state" id="emptyState">
+            <p>No todos yet. Add one above! 🎯</p>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
+

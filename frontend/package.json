@@ -1,0 +1,19 @@
+{
+  "name": "todo-frontend",
+  "version": "1.0.0",
+  "description": "Frontend for Todo App",
+  "main": "public/index.html",
+  "scripts": {
+    "start": "echo 'Frontend is served by backend server'"
+  },
+  "keywords": [
+    "todo",
+    "frontend",
+    "html",
+    "css",
+    "javascript"
+  ],
+  "author": "",
+  "license": "MIT"
+}
+

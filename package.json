@@ -1,0 +1,22 @@
+{
+  "name": "todo-rest-api",
+  "version": "1.0.0",
+  "description": "A Todo REST API with Node.js, Express, and MySQL",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "cd backend && node server.js",
+    "dev": "cd backend && nodemon server.js",
+    "install-all": "npm install && cd backend && npm install",
+    "setup-db": "./setup.sh"
+  },
+  "keywords": [
+    "todo",
+    "rest-api",
+    "express",
+    "nodejs",
+    "mysql",
+    "database"
+  ],
+  "author": "",
+  "license": "MIT"
+}
